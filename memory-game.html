@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Memory Flashcard Tata Surya | PLANET MISSION LAB</title>
+  
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪐</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    /* ==========================================================================
+       STYLING KHUSUS GAME MEMORY FLASHCARD TATA SURYA (18 KARTU: 6 KOLOM x 3 BARIS)
+       LAYOUT DAN MARGIN MENGIKUTI STRUKTUR HALAMAN FIND THE WORDS (SLIDE 8)
+       OPTIMAL UNTUK INTERACTIVE FLAT PANEL / PID 16:9
+       ========================================================================== */
+
+    /* Slide Utama: Padding Atas dan Bawah Persis Mengikuti View Find the Words (#view-quiz-ftw) */
+    .memory-main-view {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      width: 100% !important;
+      height: 100% !important;
+      padding-top: clamp(82px, 10.8vh, 118px) !important;
+      padding-bottom: clamp(65px, 8vh, 85px) !important;
+      padding-left: clamp(20px, 2.5vw, 40px) !important;
+      padding-right: clamp(20px, 2.5vw, 40px) !important;
+      box-sizing: border-box !important;
+      position: relative !important;
+      overflow: hidden !important;
+    }
+
+    /* Judul Slide: Diturunkan Sejajar Secara Horizontal dengan Ikon Home & Sound */
+    .slide-quiz-title {
+      position: absolute !important;
+      top: clamp(36px, 4.5vh, 50px) !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      margin: 0 !important;
+      width: 100% !important;
+      text-align: center !important;
+      font-size: clamp(22px, 2.5vw, 32px) !important;
+      letter-spacing: 2px !important;
+      color: #FFFFFF !important;
+      text-transform: uppercase !important;
+      text-shadow: 3px 3px 0px #0284C7, 0 0 20px rgba(56, 189, 248, 0.85) !important;
+      z-index: 20 !important;
+      pointer-events: none;
+    }
+
+    /* Container Utama Permainan: Dibatasi max-width 900px */
+    .memory-main-container {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: clamp(6px, 0.8vh, 10px) !important;
+      width: 100% !important;
+      max-width: 900px !important;
+      margin: 0 auto !important;
+      position: relative !important;
+      z-index: 10 !important;
+      box-sizing: border-box !important;
+      flex: 1 !important;
+      min-height: 0 !important;
+    }
+
+    /* Baris Instruksi Atas (Preview Countdown / Subtitle Keterangan) */
+    .memory-top-instruction-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      margin-bottom: 2px;
+      position: relative;
+      z-index: 15;
+    }
+
+    /* Subtitle Keterangan Permainan */
+    .memory-subtitle {
+      font-family: var(--font-body), sans-serif;
+      font-size: clamp(12px, 1.2vw, 15px);
+      font-weight: 800;
+      color: #BAE6FD;
+      margin: 0;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+
+    /* Status Saat Preview (Hitung Mundur 3 Detik) */
+    .preview-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #FDE047;
+      font-family: var(--font-scifi-head), sans-serif;
+      font-size: clamp(13px, 1.3vw, 16px);
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      animation: pulseAlert 1s infinite alternate ease-in-out;
+    }
+
+    @keyframes pulseAlert {
+      from { transform: scale(0.98); opacity: 0.9; }
+      to { transform: scale(1.02); opacity: 1; text-shadow: 0 0 12px #FDE047; }
+    }
+
+    .preview-countdown-badge {
+      background: #E11D48;
+      color: #FFFFFF;
+      font-family: var(--font-scifi-head), sans-serif;
+      font-size: clamp(18px, 1.8vw, 24px);
+      font-weight: 900;
+      width: clamp(34px, 3vw, 42px);
+      height: clamp(34px, 3vw, 42px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(225, 29, 72, 0.8);
+      border: 2px solid #FECDD3;
+    }
+
+    /* ==========================================================================
+       INDIKATOR PERMAINAN DI BAWAH TENGAH
+       (Pasangan, Moves, Time - Horizontal & Sejajar)
+       ========================================================================== */
+    .memory-bottom-stats-bar {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: clamp(12px, 1.6vw, 22px) !important;
+      background: rgba(15, 23, 42, 0.92) !important;
+      border: 2px solid rgba(56, 189, 248, 0.65) !important;
+      border-radius: 30px !important;
+      padding: clamp(5px, 0.8vh, 9px) clamp(18px, 2.2vw, 28px) !important;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(56, 189, 248, 0.25) !important;
+      backdrop-filter: blur(12px) !important;
+      margin-top: clamp(6px, 1vh, 14px) !important;
+      z-index: 25 !important;
+      user-select: none !important;
+      box-sizing: border-box !important;
+    }
+
+    .stat-chip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-scifi-head), sans-serif;
+      font-size: clamp(12px, 1.15vw, 15px);
+      font-weight: 800;
+      color: #BAE6FD;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .stat-chip strong {
+      color: #FFFFFF;
+      font-size: clamp(15px, 1.4vw, 19px);
+      font-weight: 900;
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+      min-width: 2ch;
+      display: inline-block;
+      text-align: center;
+    }
+
+    /* Warna Khusus Pasangan: Hijau Emerald Neon */
+    .stat-chip.stat-matched strong {
+      color: #34D399;
+      text-shadow: 0 0 10px rgba(52, 211, 153, 0.85);
+    }
+
+    /* Warna Khusus Time: Kuning Neon / Transisi Merah saat Menipis */
+    .stat-chip.stat-timer strong {
+      color: #FDE047;
+      text-shadow: 0 0 10px rgba(253, 224, 71, 0.85);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+    }
+
+    .stat-chip.stat-timer.time-warning strong {
+      color: #F87171 !important;
+      text-shadow: 0 0 12px rgba(248, 113, 113, 0.95) !important;
+      animation: pulseAlert 0.8s infinite alternate ease-in-out;
+    }
+
+    /* Divider Antar Chip */
+    .stat-divider {
+      width: 1.5px;
+      height: clamp(16px, 2vh, 22px);
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 1px;
+    }
+
+    /* ==========================================================================
+       CONTAINER PAPAN KARTU (6 KOLOM x 3 BARIS = 18 KARTU)
+       Ukuran Ringkas: max-width 900px, max-height 450px, Padding Disesuaikan
+       ========================================================================== */
+    .memory-board-container {
+      width: 100% !important;
+      max-width: 900px !important;
+      height: 100% !important;
+      max-height: 450px !important;
+      margin: 0 auto !important;
+      flex: 1 !important;
+      min-height: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: rgba(15, 23, 42, 0.92) !important;
+      border: 3px solid #00D2FF !important;
+      border-radius: 20px !important;
+      padding: clamp(8px, 1vh, 12px) clamp(12px, 1.3vw, 18px) !important;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.65), 0 0 25px rgba(0, 210, 255, 0.4) !important;
+      backdrop-filter: blur(12px) !important;
+      box-sizing: border-box !important;
+      touch-action: none !important;
+    }
+
+    .memory-grid {
+      display: grid !important;
+      grid-template-columns: repeat(6, 1fr) !important;
+      grid-template-rows: repeat(3, 1fr) !important;
+      gap: clamp(6px, 0.8vw, 10px) !important;
+      width: 100% !important;
+      height: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    /* Bottom Nav Bar (Kembali ke Pilih Mode & Lihat Hasil Akhir) */
+    .slide-nav-bottom {
+      z-index: 30 !important;
+      pointer-events: none !important;
+    }
+
+    .slide-nav-bottom .nav-btn-wrapper {
+      pointer-events: auto !important;
+    }
+
+    /* ==========================================================================
+       KARTU 3D FLIP MECHANISM
+       ========================================================================== */
+    .memory-card {
+      position: relative;
+      perspective: 1000px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      border-radius: 14px;
+      transition: transform 0.18s ease;
+    }
+
+    .memory-card:hover:not(.flipped):not(.matched) {
+      transform: translateY(-4px) scale(1.03);
+    }
+
+    .memory-card:active:not(.flipped):not(.matched) {
+      transform: scale(0.97);
+    }
+
+    .memory-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+      border-radius: 14px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Keadaan Terbuka (Flipped / Matched) */
+    .memory-card.flipped .memory-card-inner,
+    .memory-card.matched .memory-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    /* Sisi Kartu (Depan & Belakang) */
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: clamp(4px, 0.6vh, 7px);
+    }
+
+    /* SISI BELAKANG KARTU (Saat Tertutup: Ikon Astronot Proyek) */
+    .card-back {
+      background: linear-gradient(145deg, #1e1b4b 0%, #0f172a 100%);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      box-shadow: inset 0 0 16px rgba(56, 189, 248, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(6px, 0.8vh, 10px);
+      box-sizing: border-box;
+    }
+
+    .card-back-astronaut-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .card-back-astronaut-img {
+      max-width: clamp(56px, 5.8vw, 78px);
+      max-height: clamp(56px, 5.8vw, 78px);
+      width: 82%;
+      height: 82%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.45));
+      pointer-events: none;
+      user-select: none;
+      transition: transform 0.2s ease;
+    }
+
+    .memory-card:hover:not(.flipped):not(.matched) .card-back-astronaut-img {
+      transform: scale(1.08) rotate(-2deg);
+    }
+
+    /* SISI DEPAN KARTU (Saat Terbuka: Gambar atau Teks) */
+    .card-front {
+      background: linear-gradient(145deg, #2e1065 0%, #170b3b 100%);
+      border: 2px solid #FDE047;
+      transform: rotateY(180deg);
+      box-shadow: 0 0 14px rgba(253, 224, 71, 0.35);
+    }
+
+    /* Kartu Gambar */
+    .card-front.card-type-image .card-img-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-front.card-type-image img {
+      max-width: 86%;
+      max-height: 86%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 12px rgba(253, 224, 71, 0.4));
+    }
+
+    /* Kartu Teks */
+    .card-front.card-type-text {
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #38BDF8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .card-front.card-type-text .card-text-label {
+      font-family: var(--font-scifi-head), sans-serif;
+      font-size: clamp(11.5px, 1.15vw, 15px);
+      font-weight: 900;
+      color: #FFFFFF;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 12px #38BDF8, 0 2px 6px rgba(0, 0, 0, 0.9);
+      line-height: 1.2;
+      padding: 2px 4px;
+      word-break: break-word;
+    }
+
+    .card-front.card-type-text .card-text-badge {
+      font-family: var(--font-body), sans-serif;
+      font-size: clamp(8.5px, 0.75vw, 10.5px);
+      font-weight: 800;
+      color: #FDE047;
+      background: rgba(245, 158, 11, 0.25);
+      border: 1px solid #F59E0B;
+      padding: 2px 7px;
+      border-radius: 7px;
+      margin-top: 5px;
+      letter-spacing: 0.5px;
+    }
+
+    /* EFEK MATCH BERHASIL (GLOW HIJAU & CELEBRATION) */
+    .memory-card.matched .card-front {
+      border-color: #34D399 !important;
+      box-shadow: 0 0 22px rgba(52, 211, 153, 0.85), inset 0 0 12px rgba(52, 211, 153, 0.35) !important;
+      animation: matchPulse 0.5s ease-in-out;
+    }
+
+    @keyframes matchPulse {
+      0% { transform: rotateY(180deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.1); box-shadow: 0 0 30px #34D399; }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    /* EFEK KARTU TIDAK COCOK (GETAR WRONG) */
+    .memory-card.wrong .card-front {
+      border-color: #EF4444 !important;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.85) !important;
+      animation: cardShake 0.45s ease-in-out;
+    }
+
+    @keyframes cardShake {
+      0%, 100% { transform: rotateY(180deg) translateX(0); }
+      20% { transform: rotateY(180deg) translateX(-6px); }
+      40% { transform: rotateY(180deg) translateX(6px); }
+      60% { transform: rotateY(180deg) translateX(-4px); }
+      80% { transform: rotateY(180deg) translateX(4px); }
+    }
+
+    /* ==========================================================================
+       POPUP KEMENANGAN (VICTORY MODAL)
+       ========================================================================== */
+    .memory-victory-modal {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(10, 6, 28, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .memory-victory-modal.active {
+      display: flex;
+    }
+
+    .victory-card-box {
+      background: linear-gradient(155deg, rgba(30, 27, 75, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+      border: 3.5px solid #34D399;
+      border-radius: 32px;
+      padding: clamp(26px, 3.5vh, 40px) clamp(28px, 3.5vw, 48px);
+      max-width: 580px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 45px rgba(52, 211, 153, 0.55);
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      box-sizing: border-box;
+    }
+
+    .victory-badge-icon {
+      width: clamp(64px, 7vw, 84px);
+      height: clamp(64px, 7vw, 84px);
+      border-radius: 50%;
+      background: radial-gradient(circle, #34D399 0%, #059669 100%);
+      border: 3.5px solid #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto clamp(12px, 1.5vh, 18px);
+      box-shadow: 0 0 30px rgba(52, 211, 153, 0.85);
+      font-size: clamp(32px, 3.5vw, 42px);
+    }
+
+    .victory-title {
+      font-family: var(--font-scifi-head), sans-serif;
+      font-size: clamp(22px, 2.5vw, 30px);
+      font-weight: 900;
+      color: #FDE047;
+      text-shadow: 0 0 16px rgba(253, 224, 71, 0.7);
+      margin: 0 0 8px 0;
+      letter-spacing: 1.5px;
+    }
+
+    .victory-desc {
+      font-family: var(--font-body), sans-serif;
+      font-size: clamp(14px, 1.4vw, 17px);
+      font-weight: 700;
+      color: #E2E8F0;
+      margin: 0 0 clamp(16px, 2.2vh, 24px) 0;
+      line-height: 1.45;
+    }
+
+    .victory-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: clamp(20px, 2.8vh, 30px);
+      background: rgba(15, 23, 42, 0.7);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: clamp(10px, 1.4vh, 16px);
+    }
+
+    .victory-stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .victory-stat-label {
+      font-family: var(--font-body), sans-serif;
+      font-size: clamp(11px, 1.05vw, 13px);
+      font-weight: 800;
+      color: #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .victory-stat-value {
+      font-family: var(--font-scifi-head), sans-serif;
+      font-size: clamp(18px, 2vw, 24px);
+      font-weight: 900;
+      color: #38BDF8;
+      margin-top: 2px;
+    }
+
+    .victory-stat-value.highlight-green {
+      color: #34D399;
+      text-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
+    }
+
+    .victory-actions-row {
+      display: flex;
+      gap: clamp(12px, 1.5vw, 18px);
+      justify-content: center;
+    }
+
+    .btn-victory-action {
+      flex: 1;
+      padding: clamp(12px, 1.5vh, 16px) clamp(16px, 1.8vw, 24px);
+      border-radius: 20px;
+      font-family: var(--font-scifi-head), sans-serif;
+      font-size: clamp(13px, 1.3vw, 16px);
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .btn-victory-replay {
+      background: linear-gradient(135deg, #059669 0%, #10B981 100%);
+      border: 2px solid #A7F3D0;
+      color: #FFFFFF;
+    }
+
+    .btn-victory-replay:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 12px 28px rgba(16, 185, 129, 0.6);
+      border-color: #FFFFFF;
+    }
+
+    .btn-victory-back {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #38BDF8;
+      color: #BAE6FD;
+    }
+
+    .btn-victory-back:hover {
+      transform: translateY(-3px) scale(1.03);
+      background: linear-gradient(135deg, #0284C7 0%, #38BDF8 100%);
+      color: #FFFFFF;
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.6);
+      border-color: #FFFFFF;
+    }
+
+    .btn-victory-action:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- VIEWPORT 16:9 CONTAINER -->
+  <div id="viewport-wrapper">
+    <div id="app-stage" style="background-image: url('assets/bg%20keseluruhan.png');">
+
+      <!-- ====================================================================
+           GLOBAL HUD HEADBAR (KIRI: HOME, SUARA | KANAN: FULLSCREEN)
+           ==================================================================== -->
+      <header class="stage-hud" style="padding-top: 10px;">
+        <!-- BAGIAN KIRI ATAS: HOME DAN SUARA -->
+        <div class="hud-left" style="gap: 20px; align-items: center;">
+          <button id="btn-back-menu" class="asset-icon-btn" data-tooltip="Menu Utama" title="Kembali ke Menu Utama">
+            <img src="assets/Tombol%20Rumah.png" alt="Kembali ke Menu Utama">
+          </button>
+          <button id="btn-global-audio" class="asset-icon-btn" data-tooltip="Pengaturan Suara" title="Pengaturan Audio (Tekan M)">
+            <img src="assets/Tombol%20Suara.png" alt="Tombol Suara">
+          </button>
+        </div>
+
+        <!-- BAGIAN TENGAH ATAS: KOSONG (STATS SUDAH DIPINDAHKAN KE BAWAH TENGAH) -->
+        <div class="hud-center"></div>
+
+        <!-- BAGIAN KANAN ATAS: FULLSCREEN -->
+        <div class="hud-right" style="gap: 20px; align-items: center;">
+          <button id="btn-global-fullscreen" class="arcade-circle-btn btn-fullscreen" title="Layar Penuh Proyektor (F)">
+            <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ====================================================================
+           MAIN CONTENT CONTAINER (SLIDE 8: MEMORY FLASHCARD)
+           ==================================================================== -->
+      <main class="slide active memory-main-view">
+        <!-- JUDUL PERMAINAN DENGAN GAYA PIXEL DAN SHADOW SLIDE QUIZ TITLE -->
+        <h2 class="arcade-header-title slide-quiz-title">MEMORY FLASHCARD</h2>
+
+        <!-- CONTAINER UTAMA PERMAINAN (RINGKAS & PROPORSIONAL DENGAN FTW) -->
+        <div class="memory-main-container">
+          <!-- AREA INSTRUKSI ATAS (PREVIEW COUNTDOWN & SUBTITLE) -->
+          <div class="memory-top-instruction-row">
+            <div id="hud-preview-block" class="preview-banner">
+              <span>HAFALKAN POSISI KARTU!</span>
+              <div id="preview-countdown-num" class="preview-countdown-badge">3</div>
+            </div>
+            <p id="memory-game-subtitle" class="memory-subtitle" style="display: none;">Cocokkan gambar objek antariksa dengan kartu namanya!</p>
+          </div>
+
+          <!-- PAPAN GRID 18 KARTU (6 KOLOM x 3 BARIS) -->
+          <div class="memory-board-container">
+            <div id="memory-cards-grid" class="memory-grid"></div>
+          </div>
+
+          <!-- INDIKATOR PERMAINAN DI BAWAH TENGAH (PASANGAN, MOVES, TIME) -->
+          <div id="hud-playing-block" class="memory-bottom-stats-bar">
+            <div class="stat-chip stat-matched">
+              <span>Pasangan:</span>
+              <strong id="stat-matches-val">0 / 9</strong>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-chip">
+              <span>Moves:</span>
+              <strong id="stat-moves-val">0</strong>
+            </div>
+            <div class="stat-divider"></div>
+            <div id="stat-chip-timer" class="stat-chip stat-timer">
+              <span>Time:</span>
+              <strong id="stat-timer-val">03:00</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             TOMBOL NAVIGASI BAWAH (KONSISTEN DENGAN MULTIPLE CHOICE & FIND THE WORDS)
+             ================================================================ -->
+        <div class="slide-nav-bottom">
+          <div id="btn-prev-mode" class="nav-btn-wrapper" title="Kembali ke Pilihan Mode Kuis">
+            <button class="arcade-circle-btn btn-home">
+              <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+            </button>
+            <span class="nav-label">Pilih Mode Kuis</span>
+          </div>
+
+          <div id="btn-skip-result" class="nav-btn-wrapper" title="Lihat Hasil Akhir Keseluruhan">
+            <span class="nav-label">Lihat Hasil Akhir</span>
+            <button class="arcade-circle-btn btn-home">
+              <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- ====================================================================
+           POP-UP KEMENANGAN (VICTORY PHASE)
+           ==================================================================== -->
+      <div id="modal-memory-victory" class="memory-victory-modal">
+        <div class="victory-card-box">
+          <div class="victory-badge-icon">🏆</div>
+          <h3 class="victory-title">HEBAT! MISI BERHASIL!</h3>
+          <p class="victory-desc">Kamu berhasil menemukan seluruh pasangan objek tata surya dengan ingatan yang tajam!</p>
+
+          <div class="victory-stats-grid">
+            <div class="victory-stat-item">
+              <span class="victory-stat-label">Pasangan</span>
+              <span class="victory-stat-value highlight-green">9 / 9</span>
+            </div>
+            <div class="victory-stat-item">
+              <span class="victory-stat-label">Total Moves</span>
+              <span id="victory-final-moves" class="victory-stat-value">0</span>
+            </div>
+            <div class="victory-stat-item">
+              <span class="victory-stat-label">Waktu Selesai</span>
+              <span id="victory-final-time" class="victory-stat-value">00:00</span>
+            </div>
+          </div>
+
+          <div class="victory-actions-row">
+            <button id="btn-victory-replay" class="btn-victory-action btn-victory-replay">
+              <span>🔄 MAIN LAGI</span>
+            </button>
+            <button id="btn-victory-back-mode" class="btn-victory-action btn-victory-back">
+              <span>← PILIH MODE KUIS</span>
+            </button>
+            <button id="btn-victory-to-results" class="btn-victory-action" style="background: linear-gradient(135deg, #9333EA, #E879F9); border-color: #FBCFE8; color: #FFFFFF;">
+              <span>LIHAT HASIL AKHIR 🏆</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           POP-UP WAKTU HABIS (TIME UP PHASE)
+           ==================================================================== -->
+      <div id="modal-memory-timeup" class="memory-victory-modal">
+        <div class="victory-card-box" style="border-color: #F87171; box-shadow: 0 0 35px rgba(239, 68, 68, 0.4), 0 20px 40px rgba(0, 0, 0, 0.8);">
+          <div class="victory-badge-icon" style="background: radial-gradient(circle, #EF4444 0%, #991B1B 100%); border-color: #FECACA; box-shadow: 0 0 25px rgba(239, 68, 68, 0.7);">
+            ⏰
+          </div>
+          <h3 class="victory-title" style="color: #FCA5A5; text-shadow: 0 0 15px rgba(239, 68, 68, 0.8);">WAKTU HABIS!</h3>
+          <p class="victory-desc">Waktu 3 menit telah selesai. Ayo coba lagi dan temukan seluruh pasangan planet lebih cepat!</p>
+
+          <div class="victory-stats-grid">
+            <div class="victory-stat-item">
+              <span class="victory-stat-label">Pasangan Ditemukan</span>
+              <span id="timeup-final-matches" class="victory-stat-value" style="color: #FDE047;">0 / 9</span>
+            </div>
+            <div class="victory-stat-item">
+              <span class="victory-stat-label">Total Moves</span>
+              <span id="timeup-final-moves" class="victory-stat-value">0</span>
+            </div>
+            <div class="victory-stat-item">
+              <span class="victory-stat-label">Status</span>
+              <span class="victory-stat-value" style="color: #F87171;">Waktu Habis</span>
+            </div>
+          </div>
+
+          <div class="victory-actions-row">
+            <button id="btn-timeup-replay" class="btn-victory-action btn-victory-replay" style="background: linear-gradient(135deg, #0284C7 0%, #38BDF8 100%);">
+              <span>🔄 MAIN LAGI</span>
+            </button>
+            <button id="btn-timeup-back-mode" class="btn-victory-action btn-victory-back">
+              <span>← PILIH MODE KUIS</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Inisialisasi HUD (Audio & Fullscreen)
+      CommonHUD.init('memory-game');
+
+      // 9 Objek Tata Surya Sesuai Spesifikasi & Aset Proyek
+      const PLANET_OBJECTS = [
+        { id: 'matahari', name: 'MATAHARI', image: 'assets/Matahari.png' },
+        { id: 'merkurius', name: 'MERKURIUS', image: 'assets/Merkurius.png' },
+        { id: 'venus', name: 'VENUS', image: 'assets/Venus.png' },
+        { id: 'bumi', name: 'BUMI', image: 'assets/Bumi.png' },
+        { id: 'mars', name: 'MARS', image: 'assets/Mars.png' },
+        { id: 'jupiter', name: 'JUPITER', image: 'assets/Jupiter.png' },
+        { id: 'saturnus', name: 'SATURNUS', image: 'assets/Saturnus.png' },
+        { id: 'uranus', name: 'URANUS', image: 'assets/Uranus.png' },
+        { id: 'neptunus', name: 'NEPTUNUS', image: 'assets/Neptunus.png' }
+      ];
+
+      // State Permainan
+      const GAME_TIME_LIMIT = 180; // 3 Menit Hitung Mundur (03:00)
+      let cardsData = [];
+      let openedCards = [];
+      let matchedCount = 0;
+      let totalMoves = 0;
+      let isLocked = false;
+      let timerInterval = null;
+      let secondsLeft = GAME_TIME_LIMIT;
+      let previewCountdownInterval = null;
+      let isPreviewPhase = true;
+
+      // Elemen DOM
+      const gridContainer = document.getElementById('memory-cards-grid');
+      const hudPreviewBlock = document.getElementById('hud-preview-block');
+      const memoryGameSubtitle = document.getElementById('memory-game-subtitle');
+      const hudPlayingBlock = document.getElementById('hud-playing-block');
+      const previewCountdownNum = document.getElementById('preview-countdown-num');
+      const statMatchesVal = document.getElementById('stat-matches-val');
+      const statMovesVal = document.getElementById('stat-moves-val');
+      const statTimerVal = document.getElementById('stat-timer-val');
+      const statChipTimer = document.getElementById('stat-chip-timer');
+      const victoryModal = document.getElementById('modal-memory-victory');
+      const victoryFinalMoves = document.getElementById('victory-final-moves');
+      const victoryFinalTime = document.getElementById('victory-final-time');
+      const timeupModal = document.getElementById('modal-memory-timeup');
+      const timeupFinalMatches = document.getElementById('timeup-final-matches');
+      const timeupFinalMoves = document.getElementById('timeup-final-moves');
+
+      // Navigasi (Bawah, Modal Kemenangan & Modal Waktu Habis)
+      const btnBackMenu = document.getElementById('btn-back-menu');
+      const btnPrevMode = document.getElementById('btn-prev-mode');
+      const btnSkipResult = document.getElementById('btn-skip-result');
+      const btnVictoryReplay = document.getElementById('btn-victory-replay');
+      const btnVictoryBackMode = document.getElementById('btn-victory-back-mode');
+      const btnVictoryToResults = document.getElementById('btn-victory-to-results');
+      const btnTimeupReplay = document.getElementById('btn-timeup-replay');
+      const btnTimeupBackMode = document.getElementById('btn-timeup-back-mode');
+
+      if (btnBackMenu) {
+        btnBackMenu.addEventListener('click', () => {
+          CommonAudio.play('button');
+          CommonHUD.navigate('slide-2.html');
+        });
+      }
+
+      if (btnPrevMode) {
+        btnPrevMode.addEventListener('click', () => {
+          CommonAudio.play('button');
+          CommonHUD.navigate('slide-8.html');
+        });
+      }
+
+      if (btnSkipResult) {
+        btnSkipResult.addEventListener('click', () => {
+          CommonAudio.play('button');
+          CommonHUD.navigate('slide-9.html');
+        });
+      }
+
+      if (btnVictoryBackMode) {
+        btnVictoryBackMode.addEventListener('click', () => {
+          CommonAudio.play('button');
+          CommonHUD.navigate('slide-8.html');
+        });
+      }
+
+      if (btnVictoryToResults) {
+        btnVictoryToResults.addEventListener('click', () => {
+          CommonAudio.play('button');
+          CommonHUD.navigate('slide-9.html');
+        });
+      }
+
+      if (btnVictoryReplay) {
+        btnVictoryReplay.addEventListener('click', () => {
+          CommonAudio.play('button');
+          if (victoryModal) victoryModal.classList.remove('active');
+          initMemoryGame();
+        });
+      }
+
+      if (btnTimeupReplay) {
+        btnTimeupReplay.addEventListener('click', () => {
+          CommonAudio.play('button');
+          if (timeupModal) timeupModal.classList.remove('active');
+          initMemoryGame();
+        });
+      }
+
+      if (btnTimeupBackMode) {
+        btnTimeupBackMode.addEventListener('click', () => {
+          CommonAudio.play('button');
+          CommonHUD.navigate('slide-8.html');
+        });
+      }
+
+      // Format Timer mm:ss
+      function formatTime(totalSeconds) {
+        const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+        const s = (totalSeconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      // Suara Nada Synthesizer Ringan
+      function playTone(freq, duration = 0.15) {
+        try {
+          if (CommonAudio && CommonAudio.ctx) {
+            const ctx = CommonAudio.ctx;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            gain.gain.setValueAtTime(0.2, ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + duration);
+          }
+        } catch (e) {}
+      }
+
+      // Generator Kartu: 18 Kartu (9 Gambar + 9 Teks)
+      function createCardDeck() {
+        const deck = [];
+        PLANET_OBJECTS.forEach(obj => {
+          // 1. Kartu Gambar
+          deck.push({
+            id: obj.id,
+            type: 'image',
+            name: obj.name,
+            image: obj.image,
+            uniqueKey: `${obj.id}_img`
+          });
+          // 2. Kartu Teks
+          deck.push({
+            id: obj.id,
+            type: 'text',
+            name: obj.name,
+            image: obj.image,
+            uniqueKey: `${obj.id}_txt`
+          });
+        });
+
+        // Acak Posisi Kartu (Fisher-Yates Shuffle)
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        return deck;
+      }
+
+      // Render Papan Kartu
+      function renderBoard() {
+        gridContainer.innerHTML = '';
+        cardsData.forEach((card, index) => {
+          const cardEl = document.createElement('div');
+          cardEl.className = 'memory-card flipped'; // Awalnya terbuka untuk fase preview
+          cardEl.dataset.index = index;
+          cardEl.dataset.id = card.id;
+
+          cardEl.innerHTML = `
+            <div class="memory-card-inner">
+              <!-- SISI BELAKANG (Tertutup: Ikon Astronot Proyek) -->
+              <div class="card-face card-back">
+                <div class="card-back-astronaut-wrap">
+                  <img src="assets/Maskot%201.png" alt="Ikon Astronot" class="card-back-astronaut-img" draggable="false">
+                </div>
+              </div>
+
+              <!-- SISI DEPAN (Terbuka) -->
+              <div class="card-face card-front ${card.type === 'image' ? 'card-type-image' : 'card-type-text'}">
+                ${card.type === 'image' ? `
+                  <div class="card-img-wrap">
+                    <img src="${card.image}" alt="${card.name}" draggable="false">
+                  </div>
+                ` : `
+                  <span class="card-text-label">${card.name}</span>
+                `}
+              </div>
+            </div>
+          `;
+
+          // Event Listener Sentuh (Pointerdown untuk responsivitas instan di PID/IFP)
+          cardEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleCardClick(cardEl, index);
+          });
+
+          gridContainer.appendChild(cardEl);
+        });
+      }
+
+      // Inisialisasi dan Memulai Permainan
+      function initMemoryGame() {
+        // Reset State
+        clearInterval(timerInterval);
+        clearInterval(previewCountdownInterval);
+        openedCards = [];
+        matchedCount = 0;
+        totalMoves = 0;
+        secondsLeft = GAME_TIME_LIMIT;
+        isLocked = true; // Kunci input saat fase preview
+        isPreviewPhase = true;
+
+        statMatchesVal.textContent = '0 / 9';
+        statMovesVal.textContent = '0';
+        statTimerVal.textContent = '03:00';
+        if (statChipTimer) statChipTimer.classList.remove('time-warning');
+
+        hudPreviewBlock.style.display = 'flex';
+        if (memoryGameSubtitle) memoryGameSubtitle.style.display = 'none';
+
+        // Buat dan render 18 kartu acak
+        cardsData = createCardDeck();
+        renderBoard();
+
+        // FASE A: MENGINTIP (PREVIEW PHASE) 3 DETIK
+        let countdown = 3;
+        previewCountdownNum.textContent = countdown;
+
+        previewCountdownInterval = setInterval(() => {
+          countdown--;
+          if (countdown > 0) {
+            previewCountdownNum.textContent = countdown;
+            playTone(440, 0.1); // Beep hitung mundur
+          } else {
+            clearInterval(previewCountdownInterval);
+            previewCountdownNum.textContent = '0';
+            playTone(880, 0.25); // Nada tanda kartu tertutup
+
+            // Tutup seluruh kartu secara bersamaan
+            setTimeout(() => {
+              const allCards = document.querySelectorAll('.memory-card');
+              allCards.forEach(c => c.classList.remove('flipped'));
+
+              // Masuk ke FASE B: MATCHING PHASE
+              isPreviewPhase = false;
+              isLocked = false;
+              hudPreviewBlock.style.display = 'none';
+              if (memoryGameSubtitle) memoryGameSubtitle.style.display = 'block';
+
+              // Jalankan Timer Permainan Hitung Mundur 3 Menit
+              startTimer();
+            }, 400);
+          }
+        }, 1000);
+      }
+
+      // Mulai Timer Game (Hitung Mundur 3 Menit: 03:00 menuju 00:00)
+      function startTimer() {
+        clearInterval(timerInterval);
+        secondsLeft = GAME_TIME_LIMIT;
+        statTimerVal.textContent = formatTime(secondsLeft);
+        if (statChipTimer) statChipTimer.classList.remove('time-warning');
+
+        timerInterval = setInterval(() => {
+          secondsLeft--;
+          if (secondsLeft <= 0) {
+            secondsLeft = 0;
+            statTimerVal.textContent = '00:00';
+            clearInterval(timerInterval);
+            handleTimeUp();
+          } else {
+            statTimerVal.textContent = formatTime(secondsLeft);
+            if (secondsLeft <= 30 && statChipTimer) {
+              statChipTimer.classList.add('time-warning');
+            }
+          }
+        }, 1000);
+      }
+
+      // Logika Pemilihan Kartu (FASE B: MATCHING PHASE)
+      function handleCardClick(cardEl, index) {
+        // Pencegahan spam / klik tidak valid
+        if (isLocked || isPreviewPhase) return;
+        if (cardEl.classList.contains('flipped') || cardEl.classList.contains('matched')) return;
+
+        // Buka kartu
+        CommonAudio.play('click');
+        cardEl.classList.add('flipped');
+        openedCards.push({ element: cardEl, data: cardsData[index] });
+
+        // Jika 2 kartu sudah terbuka, periksa kecocokan
+        if (openedCards.length === 2) {
+          totalMoves++;
+          statMovesVal.textContent = totalMoves;
+          checkMatch();
+        }
+      }
+
+      // Periksa Pasangan Kartu
+      function checkMatch() {
+        isLocked = true; // Kunci input sentuh sementara (anti-spam touch)
+        const [first, second] = openedCards;
+
+        // Cocok jika ID objek sama (misal 'mars' & 'mars') dan tipe berbeda (satu gambar, satu teks)
+        const isMatch = (first.data.id === second.data.id) && (first.data.type !== second.data.type);
+
+        if (isMatch) {
+          // --- KARTU COCOK ---
+          setTimeout(() => {
+            CommonAudio.play('correct');
+            playTone(1046.50, 0.3); // Suara "ting" ceria C6
+
+            first.element.classList.add('matched');
+            second.element.classList.add('matched');
+
+            matchedCount++;
+            statMatchesVal.textContent = `${matchedCount} / 9`;
+
+            openedCards = [];
+            isLocked = false;
+
+            // FASE C: PENYELESAIAN (VICTORY PHASE)
+            if (matchedCount === 9) {
+              handleVictory();
+            }
+          }, 350);
+        } else {
+          // --- KARTU TIDAK COCOK ---
+          setTimeout(() => {
+            CommonAudio.play('wrong');
+            first.element.classList.add('wrong');
+            second.element.classList.add('wrong');
+
+            // Beri waktu 800ms sebelum kartu otomatis tertutup kembali
+            setTimeout(() => {
+              first.element.classList.remove('flipped', 'wrong');
+              second.element.classList.remove('flipped', 'wrong');
+              openedCards = [];
+              isLocked = false; // Buka kunci input
+            }, 800);
+          }, 400);
+        }
+      }
+
+      // Kemenangan (VICTORY PHASE)
+      function handleVictory() {
+        clearInterval(timerInterval);
+        CommonAudio.play('success');
+
+        const timeUsed = GAME_TIME_LIMIT - secondsLeft;
+        const timeUsedStr = formatTime(timeUsed);
+
+        // Simpan status pengerjaan ke localStorage untuk sinkronisasi dengan halaman lain
+        localStorage.setItem('pml_eval_memory_done', 'true');
+        localStorage.setItem('pml_eval_memory_pairs', matchedCount.toString());
+        localStorage.setItem('pml_eval_memory_score', Math.round((matchedCount / 9) * 10).toString());
+        localStorage.setItem('pml_eval_memory_moves', totalMoves.toString());
+        localStorage.setItem('pml_eval_memory_time', timeUsedStr);
+
+        setTimeout(() => {
+          victoryFinalMoves.textContent = totalMoves;
+          victoryFinalTime.textContent = timeUsedStr;
+          if (victoryModal) victoryModal.classList.add('active');
+        }, 600);
+      }
+
+      // Waktu Habis (TIME UP PHASE)
+      function handleTimeUp() {
+        clearInterval(timerInterval);
+        isLocked = true; // Kunci kartu agar tidak bisa diklik lagi
+        CommonAudio.play('wrong');
+
+        // Simpan capaian jika waktu habis
+        localStorage.setItem('pml_eval_memory_pairs', matchedCount.toString());
+        localStorage.setItem('pml_eval_memory_score', Math.round((matchedCount / 9) * 10).toString());
+        localStorage.setItem('pml_eval_memory_done', matchedCount === 9 ? 'true' : 'false');
+
+        setTimeout(() => {
+          if (timeupFinalMatches) timeupFinalMatches.textContent = `${matchedCount} / 9`;
+          if (timeupFinalMoves) timeupFinalMoves.textContent = totalMoves;
+          if (timeupModal) timeupModal.classList.add('active');
+        }, 400);
+      }
+
+      // Mulai Permainan Pertama Kali
+      initMemoryGame();
+    });
+  </script>
+</body>
+</html>
